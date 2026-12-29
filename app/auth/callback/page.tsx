@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 
-export default function AuthCallbackPage() {
+function AuthCallbackContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const roleParam = searchParams.get("role") || "CUSTOMER";
@@ -68,6 +68,10 @@ export default function AuthCallbackPage() {
     handleCallback();
   }, [router, roleParam]);
 
+  return <SigningIn />;
+}
+
+function SigningIn() {
   return (
     <div className="min-h-screen bg-[#F5F9FC] flex items-center justify-center">
       <div className="text-center">
@@ -75,5 +79,13 @@ export default function AuthCallbackPage() {
         <p className="mt-4 text-[#64748B]">Signing you in...</p>
       </div>
     </div>
+  );
+}
+
+export default function AuthCallbackPage() {
+  return (
+    <Suspense fallback={<SigningIn />}>
+      <AuthCallbackContent />
+    </Suspense>
   );
 }

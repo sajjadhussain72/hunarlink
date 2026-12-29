@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { Avatar } from "@/components/commen";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 interface Professional {
@@ -48,7 +48,7 @@ const formatRating = (rating: unknown): string => {
   return toSafeNumber(rating).toFixed(1);
 };
 
-export default function ProfessionalsPage() {
+function ProfessionalsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const categorySlug = searchParams.get("category");
@@ -438,5 +438,19 @@ export default function ProfessionalsPage() {
 
       </div>
     </div>
+  );
+}
+
+export default function ProfessionalsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#F5F9FC] flex items-center justify-center text-[#64748B]">
+          Loading...
+        </div>
+      }
+    >
+      <ProfessionalsContent />
+    </Suspense>
   );
 }

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { AuthForm } from "@/components/auth-form";
 
@@ -13,7 +14,9 @@ export default function SignUpPage() {
           Join your local services marketplace.
         </p>
         <div className="mt-8">
-          <AuthForm mode="sign-up" />
+          <Suspense fallback={<p className="text-sm text-[#64748B]">Loading...</p>}>
+            <AuthForm mode="sign-up" />
+          </Suspense>
         </div>
         <p className="mt-6 text-center text-sm text-[#64748B]">
           Already registered?{" "}

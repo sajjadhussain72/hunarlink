@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { AuthForm } from "@/components/auth-form";
 
@@ -11,7 +12,9 @@ export default function SignInPage() {
           Sign in to manage your requests and bookings.
         </p>
         <div className="mt-8" suppressHydrationWarning>
-          <AuthForm mode="sign-in" />
+          <Suspense fallback={<p className="text-sm text-[#64748B]">Loading...</p>}>
+            <AuthForm mode="sign-in" />
+          </Suspense>
         </div>
         <div
           className="mt-6 flex items-center justify-between text-sm text-[#64748B]"
