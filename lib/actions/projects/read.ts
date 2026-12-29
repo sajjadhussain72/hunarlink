@@ -6,7 +6,7 @@ import {
   completedProject,
   completedProjectImage,
   completedProjectTestimonial,
-} from "@/lib/db/managed-schema";
+} from "@/lib/db/schema";
 import { requireStaff } from "@/lib/auth/staff";
 
 export async function getPublishedProjects() {

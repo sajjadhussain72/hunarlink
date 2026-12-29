@@ -7,10 +7,11 @@ import {
   completedProject,
   completedProjectImage,
   completedProjectTestimonial,
-} from "@/lib/db/managed-schema";
+} from "@/lib/db/schema";
 import { requireStaff } from "@/lib/auth/staff";
 
 export async function updateProjectStatus(form: FormData) {
+    console.log("1. updateProjectStatus called");
   const user = await requireStaff();
   const id = String(form.get("id") ?? "");
   const status = String(form.get("status") ?? "DRAFT");
@@ -46,6 +47,7 @@ export async function updateProjectStatus(form: FormData) {
 }
 
 export async function deleteProject(form: FormData) {
+  console.log("Delete project function called");
   await requireStaff();
   const id = String(form.get("id") ?? "");
   if (!id) throw new Error("Project ID is required");

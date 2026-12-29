@@ -1,13 +1,14 @@
 import Link from "next/link";
-import { ArrowLeft, Calendar, MapPin, AlertCircle, CheckCircle2, Clock } from "lucide-react";
+import { ArrowLeft, MapPin, AlertCircle, CheckCircle2 } from "lucide-react";
 import { getProfessionalAssignments, updateAssignmentStatus } from "@/app/actions/service-assignments";
 import { notFound } from "next/navigation";
 
 export default async function AssignmentDetailsPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
+  const { id } = await params;
   const assignmentsResult = await getProfessionalAssignments();
 
   if (!assignmentsResult.ok) {
@@ -21,7 +22,7 @@ export default async function AssignmentDetailsPage({
   }
 
   const assignment = assignmentsResult.assignments.find(
-    (a) => a.assignment.id === params.id
+    (a) => a.assignment.id === id
   );
 
   if (!assignment) {
@@ -110,36 +111,12 @@ export default async function AssignmentDetailsPage({
                   <span className="text-[#60757b]">Location:</span>
                   <span className="font-semibold">{assignment.request.address}</span>
                 </div>
-                {assignment.assignment.scheduledDate && (
-                  <div className="flex items-center gap-3 text-sm">
-                    <Calendar className="size-4 text-[#60757b]" />
-                    <span className="text-[#60757b]">Scheduled:</span>
-                    <span className="font-semibold">
-                      {new Date(assignment.assignment.scheduledDate).toLocaleDateString()}
-                      {assignment.assignment.scheduledTime && ` at ${assignment.assignment.scheduledTime}`}
-                    </span>
-                  </div>
-                )}
                 <div className="flex items-center gap-3 text-sm">
                   <AlertCircle className="size-4 text-[#60757b]" />
                   <span className="text-[#60757b]">Urgency:</span>
                   <span className="font-semibold">{assignment.request.urgency}</span>
                 </div>
-                <div className="flex items-center gap-3 text-sm">
-                  <Clock className="size-4 text-[#60757b]" />
-                  <span className="text-[#60757b]">Priority:</span>
-                  <span className="font-semibold">{assignment.assignment.priority}</span>
-                </div>
               </div>
-            </div>
-
-            <div className="rounded-2xl border border-[#e3ece7] bg-[#fbfcfa] p-6">
-              <h2 className="font-bold text-[#153443]">Assignment Notes</h2>
-              {assignment.assignment.notes ? (
-                <p className="mt-4 text-sm text-[#60757b]">{assignment.assignment.notes}</p>
-              ) : (
-                <p className="mt-4 text-sm text-[#60757b]">No additional notes provided.</p>
-              )}
             </div>
           </div>
 
@@ -183,11 +160,6 @@ export default async function AssignmentDetailsPage({
                   <p className="mt-1 text-sm text-[#60757b]">
                     This assignment has been marked as completed. The customer will be notified to review the service.
                   </p>
-                  {assignment.assignment.completedAt && (
-                    <p className="mt-2 text-xs text-[#60757b]">
-                      Completed on {new Date(assignment.assignment.completedAt).toLocaleDateString()}
-                    </p>
-                  )}
                 </div>
               </div>
             </div>

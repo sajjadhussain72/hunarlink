@@ -9,27 +9,24 @@ export function SignInModal({ isOpen, onClose, redirectTo }: { isOpen: boolean; 
   const router = useRouter()
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
-  
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (event.nativeEvent instanceof SubmitEvent && (event.nativeEvent as SubmitEvent).submitter === null) return
     setPending(true)
     setError('')
     const data = new FormData(event.currentTarget)
-    const result = await authClient.signIn.email({ 
-      email: String(data.get('email')), 
-      password: String(data.get('password')) 
+    const result = await authClient.signIn.email({
+      email: String(data.get('email')),
+      password: String(data.get('password'))
     })
     if (result.error) {
       setError('We could not complete that request. Check your details and try again.')
       setPending(false)
     } else {
       onClose()
-      if (redirectTo) {
-        router.push(redirectTo)
-      } else {
-        router.push('/dashboard')
-      }
+      const redirectPath = redirectTo || '/dashboard'
+      router.push(redirectPath)
       router.refresh()
     }
   }

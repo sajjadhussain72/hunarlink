@@ -6,9 +6,9 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { user, workerProfile } from "@/lib/db/schema";
-import { professionalProfile } from "@/lib/db/managed-schema";
 import { requireStaff } from "@/lib/auth/staff";
 import { requirePermission, ADMIN_PERMISSIONS } from "@/lib/auth/permissions";
+import { sendEmailNotification } from "@/lib/notifications";
 
 const approveProfessionalSchema = z.object({
   profileId: z.string().uuid(),
@@ -81,9 +81,12 @@ export async function approveProfessional(input: z.infer<typeof approveProfessio
 
   const { profileId, action, rejectionReason } = parsed.data;
 
-  // Get the profile to find the user ID
+  // Get the profile to find the user ID and details
   const [profile] = await db
-    .select({ userId: workerProfile.userId })
+    .select({ 
+      userId: workerProfile.userId,
+      profession: workerProfile.profession,
+    })
     .from(workerProfile)
     .where(eq(workerProfile.id, profileId))
     .limit(1);
@@ -94,6 +97,13 @@ export async function approveProfessional(input: z.infer<typeof approveProfessio
       message: "Professional profile not found.",
     };
   }
+
+  // Get user details for email notification
+  const [userDetails] = await db
+    .select({ name: user.name, email: user.email })
+    .from(user)
+    .where(eq(user.id, profile.userId))
+    .limit(1)
 
   if (action === "APPROVE") {
     // Update worker profile
@@ -117,49 +127,17 @@ export async function approveProfessional(input: z.infer<typeof approveProfessio
       })
       .where(eq(user.id, profile.userId));
 
-    // Get worker profile details for professionalProfile
-    const [workerProf] = await db
-      .select({
-        profession: workerProfile.profession,
-        bio: workerProfile.bio,
-        experienceYears: workerProfile.experienceYears,
+    // Send email notification for account approval (non-blocking)
+    if (userDetails) {
+      sendEmailNotification('ACCOUNT_APPROVED', {
+        recipientId: profile.userId,
+        recipientType: 'PROFESSIONAL',
+        recipientName: userDetails.name,
+        recipientEmail: userDetails.email,
+        profession: profile.profession,
+      }).catch((err) => {
+        console.error('Failed to send email notification:', err);
       })
-      .from(workerProfile)
-      .where(eq(workerProfile.id, profileId))
-      .limit(1);
-
-    // Create or update professionalProfile entry
-    const [existingProfProfile] = await db
-      .select()
-      .from(professionalProfile)
-      .where(eq(professionalProfile.userId, profile.userId))
-      .limit(1);
-
-    if (existingProfProfile) {
-      await db
-        .update(professionalProfile)
-        .set({
-          status: "APPROVED",
-          verificationStatus: "VERIFIED",
-          profession: workerProf?.profession || "",
-          bio: workerProf?.bio || null,
-          experienceYears: workerProf?.experienceYears || 0,
-          updatedAt: new Date(),
-        })
-        .where(eq(professionalProfile.userId, profile.userId));
-    } else {
-      await db
-        .insert(professionalProfile)
-        .values({
-          userId: profile.userId,
-          profession: workerProf?.profession || "",
-          bio: workerProf?.bio || null,
-          experienceYears: workerProf?.experienceYears || 0,
-          status: "APPROVED",
-          verificationStatus: "VERIFIED",
-          availabilityStatus: "OFFLINE",
-          updatedAt: new Date(),
-        });
     }
 
     return {
@@ -178,6 +156,20 @@ export async function approveProfessional(input: z.infer<typeof approveProfessio
         updatedAt: new Date(),
       })
       .where(eq(workerProfile.id, profileId));
+
+    // Send email notification for account rejection (non-blocking)
+    if (userDetails) {
+      sendEmailNotification('ACCOUNT_REJECTED', {
+        recipientId: profile.userId,
+        recipientType: 'PROFESSIONAL',
+        recipientName: userDetails.name,
+        recipientEmail: userDetails.email,
+        profession: profile.profession,
+        rejectionReason: rejectionReason || undefined,
+      }).catch((err) => {
+        console.error('Failed to send email notification:', err);
+      })
+    }
 
     return {
       ok: true as const,

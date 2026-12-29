@@ -14,11 +14,24 @@ export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL || 'http://localhost:3000',
   trustedOrigins,
   emailAndPassword: { enabled: true },
+  socialProviders: {
+    google: {
+      clientId: process.env.GOOGLE_CLIENT_ID || '',
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
+      enabled: !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
+    },
+  },
   user: { additionalFields: { phone: { type: 'string', required: false }, role: { type: 'string', required: false, defaultValue: 'CUSTOMER' }, status: { type: 'string', required: false, defaultValue: 'ACTIVE' } } },
   session: {
     cookieCache: {
       enabled: true,
       maxAge: 5 * 60,
+    },
+  },
+  account: {
+    accountLinking: {
+      enabled: true,
+      trustedProviders: ['google'],
     },
   },
 })

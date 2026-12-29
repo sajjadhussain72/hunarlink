@@ -5,23 +5,32 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { user, workerProfile } from "@/lib/db/schema";
-import { professionalProfile, serviceRequest, serviceAssignment, serviceStatusHistory } from "@/lib/db/managed-schema";
-import { assignmentStatuses, assignmentPriorities, notification } from "@/lib/db/managed-schema";
+import {
+  user,
+  workerProfile,
+  workerService,
+  serviceRequest,
+  serviceAssignment,
+  serviceStatusHistory,
+  notification,
+} from "@/lib/db/schema";
+import {
+  assignmentStatuses,
+  assignmentPriorities,
+} from "@/lib/db/schema";
 import { requireStaff } from "@/lib/auth/staff";
+import { sendEmailNotification } from "@/lib/notifications";
 
 const assignProfessionalSchema = z.object({
   serviceRequestId: z.string().uuid(),
   professionalId: z.string().uuid(),
-  scheduledDate: z.string().optional(),
-  scheduledTime: z.string().optional(),
-  notes: z.string().optional(),
-  priority: z.enum(assignmentPriorities).optional(),
+  // scheduledDate, scheduledTime, notes, priority will be added via migration
 });
 
 const updateAssignmentStatusSchema = z.object({
   assignmentId: z.string().uuid(),
   status: z.enum(assignmentStatuses),
+  rejectionReason: z.string().optional(),
 });
 
 const reassignProfessionalSchema = z.object({
@@ -30,14 +39,13 @@ const reassignProfessionalSchema = z.object({
   notes: z.string().optional(),
 });
 
-async function getAssignableProfessionalsInternal() {
+async function getAssignableProfessionalsInternal(categoryId?: string) {
   // Get professionals who are:
   // - Approved (verificationStatus = VERIFIED in workerProfile)
   // - Active (user.status = ACTIVE)
-  // Check both professionalProfile and workerProfile tables
+  // - Offer the requested service category (if categoryId provided)
   const professionals = await db
     .select({
-      profile: professionalProfile,
       user: {
         id: user.id,
         name: user.name,
@@ -56,18 +64,26 @@ async function getAssignableProfessionalsInternal() {
     })
     .from(workerProfile)
     .innerJoin(user, eq(user.id, workerProfile.userId))
-    .leftJoin(professionalProfile, eq(professionalProfile.userId, workerProfile.userId))
+    .innerJoin(workerService, eq(workerService.workerId, workerProfile.id))
     .where(
       and(
         eq(workerProfile.verificationStatus, "VERIFIED"),
-        eq(user.status, "ACTIVE")
-      )
+        eq(user.status, "ACTIVE"),
+        categoryId ? eq(workerService.serviceCategoryId, categoryId) : undefined,
+      ),
     );
 
-  return professionals;
+  // Remove duplicates (professionals may offer multiple services)
+  const uniqueProfessionals = professionals.filter((value, index, self) =>
+    index === self.findIndex((t) => t.workerProfile.id === value.workerProfile.id)
+  );
+
+  return uniqueProfessionals;
 }
 
-export async function getAssignableProfessionalsForService(serviceRequestId: string) {
+export async function getAssignableProfessionalsForService(
+  serviceRequestId: string,
+) {
   const staff = await requireStaff();
   if (!staff) {
     return {
@@ -90,7 +106,7 @@ export async function getAssignableProfessionalsForService(serviceRequestId: str
     };
   }
 
-  const professionals = await getAssignableProfessionalsInternal();
+  const professionals = await getAssignableProfessionalsInternal(request.categoryId);
 
   return {
     ok: true as const,
@@ -98,7 +114,9 @@ export async function getAssignableProfessionalsForService(serviceRequestId: str
   };
 }
 
-export async function assignProfessional(input: z.infer<typeof assignProfessionalSchema>) {
+export async function assignProfessional(
+  input: z.infer<typeof assignProfessionalSchema>,
+) {
   const parsed = assignProfessionalSchema.safeParse(input);
   if (!parsed.success) {
     return {
@@ -125,11 +143,18 @@ export async function assignProfessional(input: z.infer<typeof assignProfessiona
     };
   }
 
-  const { serviceRequestId, professionalId, scheduledDate, scheduledTime, notes, priority } = parsed.data;
+  const {
+    serviceRequestId,
+    professionalId,
+  } = parsed.data;
 
   // Check if the service request exists
   const [request] = await db
-    .select({ status: serviceRequest.status, title: serviceRequest.title })
+    .select({ 
+      status: serviceRequest.status, 
+      title: serviceRequest.title,
+      categoryId: serviceRequest.categoryId
+    })
     .from(serviceRequest)
     .where(eq(serviceRequest.id, serviceRequestId))
     .limit(1);
@@ -148,8 +173,12 @@ export async function assignProfessional(input: z.infer<typeof assignProfessiona
     .where(
       and(
         eq(serviceAssignment.serviceRequestId, serviceRequestId),
-        inArray(serviceAssignment.status, ["ASSIGNED", "ACCEPTED", "IN_PROGRESS"])
-      )
+        inArray(serviceAssignment.status, [
+          "ASSIGNED",
+          "ACCEPTED",
+          "IN_PROGRESS",
+        ]),
+      ),
     )
     .limit(1);
 
@@ -161,16 +190,17 @@ export async function assignProfessional(input: z.infer<typeof assignProfessiona
   }
 
   // Verify the professional is assignable
-  const professionals = await getAssignableProfessionalsInternal();
+  const professionals = await getAssignableProfessionalsInternal(request.categoryId);
 
   const isProfessionalAssignable = professionals.some(
-    (p) => (p.profile?.id === professionalId) || (p.workerProfile.id === professionalId)
+    (p) => p.workerProfile.id === professionalId,
   );
 
   if (!isProfessionalAssignable) {
     return {
       ok: false as const,
-      message: "Professional is not approved or does not match the service category.",
+      message:
+        "Professional is not approved or does not match the service category.",
     };
   }
 
@@ -182,10 +212,6 @@ export async function assignProfessional(input: z.infer<typeof assignProfessiona
       professionalId,
       assignedBy: adminId,
       status: "ASSIGNED",
-      scheduledDate: scheduledDate ? new Date(scheduledDate).toISOString().split('T')[0] : null,
-      scheduledTime,
-      notes,
-      priority: priority || "NORMAL",
     })
     .returning();
 
@@ -205,12 +231,68 @@ export async function assignProfessional(input: z.infer<typeof assignProfessiona
   });
 
   // Send notification to professional
+  const [profWorker] = await db
+    .select({ userId: workerProfile.userId })
+    .from(workerProfile)
+    .where(eq(workerProfile.id, professionalId))
+    .limit(1);
+  const profUserId = profWorker?.userId || "";
   await db.insert(notification).values({
-    userId: (await db.select({ userId: professionalProfile.userId }).from(professionalProfile).where(eq(professionalProfile.id, professionalId)).limit(1))[0]?.userId || "",
+    userId: profUserId,
     type: "ASSIGNMENT",
     title: "New Service Assignment",
     message: `You have been assigned a new service request: ${request.title}`,
   });
+
+  // Get customer details for email notification
+  const [customer] = await db
+    .select({ id: user.id, name: user.name, email: user.email })
+    .from(user)
+    .innerJoin(serviceRequest, eq(serviceRequest.customerId, user.id))
+    .where(eq(serviceRequest.id, serviceRequestId))
+    .limit(1);
+
+  // Send email notification to customer (non-blocking)
+  if (customer) {
+    sendEmailNotification("PROFESSIONAL_ASSIGNED", {
+      recipientId: customer.id,
+      recipientType: "CUSTOMER",
+      recipientName: customer.name,
+      recipientEmail: customer.email,
+      serviceRequestId,
+      requestTitle: request.title,
+      categoryName: "Service",
+      location: "N/A",
+      status: "ASSIGNED",
+    }).catch((err) => {
+      console.error("Failed to send email notification:", err);
+    });
+  }
+
+  // Send email notification to professional (non-blocking)
+  if (profUserId) {
+    const [profUser] = await db
+      .select({ name: user.name, email: user.email })
+      .from(user)
+      .where(eq(user.id, profUserId))
+      .limit(1);
+
+    if (profUser) {
+      sendEmailNotification("WORK_ASSIGNED", {
+        recipientId: profUserId,
+        recipientType: "PROFESSIONAL",
+        recipientName: profUser.name,
+        recipientEmail: profUser.email,
+        serviceRequestId,
+        requestTitle: request.title,
+        categoryName: "Service",
+        location: "N/A",
+        status: "ASSIGNED",
+      }).catch((err) => {
+        console.error("Failed to send email notification:", err);
+      });
+    }
+  }
 
   return {
     ok: true as const,
@@ -228,27 +310,9 @@ export async function getProfessionalAssignments() {
     };
   }
 
-  // Check if user has PROFESSIONAL role (approved) or pending workerProfile
-  const hasRole = session.user.role === "PROFESSIONAL";
-  
-  if (!hasRole) {
-    const [workerProf] = await db
-      .select()
-      .from(workerProfile)
-      .where(eq(workerProfile.userId, session.user.id))
-      .limit(1);
-
-    if (!workerProf || workerProf.verificationStatus !== "VERIFIED") {
-      return {
-        ok: false as const,
-        message: "Only verified professionals can view their assignments.",
-      };
-    }
-  }
-
-  // Get the worker profile ID for assignment lookup
+  // Get the worker profile
   const [workerProf] = await db
-    .select({ id: workerProfile.id })
+    .select()
     .from(workerProfile)
     .where(eq(workerProfile.userId, session.user.id))
     .limit(1);
@@ -257,6 +321,35 @@ export async function getProfessionalAssignments() {
     return {
       ok: false as const,
       message: "Professional profile not found.",
+    };
+  }
+
+  // Get the user to check status
+  const [userRecord] = await db
+    .select({ status: user.status })
+    .from(user)
+    .where(eq(user.id, session.user.id))
+    .limit(1);
+
+  if (!userRecord) {
+    return {
+      ok: false as const,
+      message: "User not found.",
+    };
+  }
+
+  // Verify the profile is verified and user is active
+  if (workerProf.verificationStatus !== "VERIFIED") {
+    return {
+      ok: false as const,
+      message: "Only verified professionals can view their assignments.",
+    };
+  }
+
+  if (userRecord.status !== "ACTIVE") {
+    return {
+      ok: false as const,
+      message: "Your account is not active.",
     };
   }
 
@@ -274,7 +367,10 @@ export async function getProfessionalAssignments() {
       },
     })
     .from(serviceAssignment)
-    .innerJoin(serviceRequest, eq(serviceRequest.id, serviceAssignment.serviceRequestId))
+    .innerJoin(
+      serviceRequest,
+      eq(serviceRequest.id, serviceAssignment.serviceRequestId),
+    )
     .where(eq(serviceAssignment.professionalId, workerProf.id))
     .orderBy(desc(serviceAssignment.assignedAt));
 
@@ -287,10 +383,20 @@ export async function getProfessionalAssignments() {
 export async function updateAssignmentStatus(formData: FormData) {
   const assignmentId = formData.get("assignmentId") as string;
   const status = formData.get("status") as string;
+  const rejectionReason = formData.get("rejectionReason") as string;
 
-  const parsed = updateAssignmentStatusSchema.safeParse({ assignmentId, status });
+  const parsed = updateAssignmentStatusSchema.safeParse({
+    assignmentId,
+    status,
+    rejectionReason,
+  });
   if (!parsed.success) {
     throw new Error("Invalid input data.");
+  }
+
+  // Require rejection reason when status is REJECTED
+  if (status === "REJECTED" && !rejectionReason?.trim()) {
+    throw new Error("Please provide a reason for rejecting this assignment.");
   }
 
   const session = await auth.api.getSession({ headers: await headers() });
@@ -298,30 +404,20 @@ export async function updateAssignmentStatus(formData: FormData) {
     throw new Error("You must be authenticated to perform this action.");
   }
 
-  // Check if user is verified professional
-  const hasRole = session.user.role === "PROFESSIONAL";
-  
-  if (!hasRole) {
-    const [workerProf] = await db
-      .select()
-      .from(workerProfile)
-      .where(eq(workerProfile.userId, session.user.id))
-      .limit(1);
-
-    if (!workerProf || workerProf.verificationStatus !== "VERIFIED") {
-      throw new Error("Only verified professionals can update assignments.");
-    }
-  }
-
-  // Get the worker profile ID for the current user
+  // Get the worker profile for the current user
   const [workerProf] = await db
-    .select({ id: workerProfile.id })
+    .select()
     .from(workerProfile)
     .where(eq(workerProfile.userId, session.user.id))
     .limit(1);
 
   if (!workerProf) {
     throw new Error("Professional profile not found.");
+  }
+
+  // Verify the professional is verified
+  if (workerProf.verificationStatus !== "VERIFIED") {
+    throw new Error("Only verified professionals can update assignments.");
   }
 
   // Get the assignment
@@ -359,17 +455,15 @@ export async function updateAssignmentStatus(formData: FormData) {
   }
 
   // Update the assignment
-  const updateData: any = {
+  const updateData: {
+    status: string;
+    respondedAt?: Date;
+  } = {
     status,
-    updatedAt: new Date(),
   };
 
   if (status === "ACCEPTED") {
     updateData.respondedAt = new Date();
-  } else if (status === "IN_PROGRESS") {
-    updateData.startedAt = new Date();
-  } else if (status === "COMPLETED") {
-    updateData.completedAt = new Date();
   }
 
   await db
@@ -400,6 +494,31 @@ export async function updateAssignmentStatus(formData: FormData) {
       title: "Professional Accepted Assignment",
       message: `Professional has accepted the service assignment`,
     });
+
+    // Get customer details for email notification
+    const [customer] = await db
+      .select({ id: user.id, name: user.name, email: user.email })
+      .from(user)
+      .innerJoin(serviceRequest, eq(serviceRequest.customerId, user.id))
+      .where(eq(serviceRequest.id, assignment.assignment.serviceRequestId))
+      .limit(1);
+
+    // Send email notification to customer for request approved (non-blocking)
+    if (customer) {
+      sendEmailNotification("REQUEST_APPROVED", {
+        recipientId: customer.id,
+        recipientType: "CUSTOMER",
+        recipientName: customer.name,
+        recipientEmail: customer.email,
+        serviceRequestId: assignment.assignment.serviceRequestId,
+        requestTitle: "Service Request",
+        categoryName: "Service",
+        location: "N/A",
+        status: "CONFIRMED",
+      }).catch((err) => {
+        console.error("Failed to send email notification:", err);
+      });
+    }
   } else if (status === "IN_PROGRESS") {
     // Get customer ID from service request
     const [serviceReq] = await db
@@ -415,6 +534,30 @@ export async function updateAssignmentStatus(formData: FormData) {
         title: "Service In Progress",
         message: `Your service is now in progress`,
       });
+
+      // Get customer details for email notification
+      const [customer] = await db
+        .select({ name: user.name, email: user.email })
+        .from(user)
+        .where(eq(user.id, serviceReq.customerId))
+        .limit(1);
+
+      // Send email notification (non-blocking)
+      if (customer) {
+        sendEmailNotification("WORK_IN_PROGRESS", {
+          recipientId: serviceReq.customerId,
+          recipientType: "CUSTOMER",
+          recipientName: customer.name,
+          recipientEmail: customer.email,
+          serviceRequestId: assignment.assignment.serviceRequestId,
+          requestTitle: "Service Request",
+          categoryName: "Service",
+          location: "N/A",
+          status: "SERVICE_STARTED",
+        }).catch((err) => {
+          console.error("Failed to send email notification:", err);
+        });
+      }
     }
   } else if (status === "COMPLETED") {
     // Get customer ID from service request
@@ -431,11 +574,37 @@ export async function updateAssignmentStatus(formData: FormData) {
         title: "Service Completed",
         message: `Your service has been completed. Please review your experience.`,
       });
+
+      // Get customer details for email notification
+      const [customer] = await db
+        .select({ name: user.name, email: user.email })
+        .from(user)
+        .where(eq(user.id, serviceReq.customerId))
+        .limit(1);
+
+      // Send email notification (non-blocking)
+      if (customer) {
+        sendEmailNotification("WORK_COMPLETED", {
+          recipientId: serviceReq.customerId,
+          recipientType: "CUSTOMER",
+          recipientName: customer.name,
+          recipientEmail: customer.email,
+          serviceRequestId: assignment.assignment.serviceRequestId,
+          requestTitle: "Service Request",
+          categoryName: "Service",
+          location: "N/A",
+          status: "SERVICE_COMPLETED",
+        }).catch((err) => {
+          console.error("Failed to send email notification:", err);
+        });
+      }
     }
   }
 }
 
-export async function reassignProfessional(input: z.infer<typeof reassignProfessionalSchema>) {
+export async function reassignProfessional(
+  input: z.infer<typeof reassignProfessionalSchema>,
+) {
   const parsed = reassignProfessionalSchema.safeParse(input);
   if (!parsed.success) {
     return {
@@ -472,7 +641,10 @@ export async function reassignProfessional(input: z.infer<typeof reassignProfess
       currentCategoryId: serviceRequest.categoryId,
     })
     .from(serviceAssignment)
-    .innerJoin(serviceRequest, eq(serviceRequest.id, serviceAssignment.serviceRequestId))
+    .innerJoin(
+      serviceRequest,
+      eq(serviceRequest.id, serviceAssignment.serviceRequestId),
+    )
     .where(eq(serviceAssignment.id, assignmentId))
     .limit(1);
 
@@ -484,15 +656,16 @@ export async function reassignProfessional(input: z.infer<typeof reassignProfess
   }
 
   // Verify the new professional is assignable
-  const professionals = await getAssignableProfessionalsInternal();
+  const professionals = await getAssignableProfessionalsInternal(currentAssignment.currentCategoryId);
   const isProfessionalAssignable = professionals.some(
-    (p) => (p.profile?.id === newProfessionalId) || (p.workerProfile.id === newProfessionalId)
+    (p) => p.workerProfile.id === newProfessionalId,
   );
 
   if (!isProfessionalAssignable) {
     return {
       ok: false as const,
-      message: "New professional is not approved or does not match the service category.",
+      message:
+        "New professional is not approved or does not match the service category.",
     };
   }
 
@@ -501,9 +674,65 @@ export async function reassignProfessional(input: z.infer<typeof reassignProfess
     .update(serviceAssignment)
     .set({
       status: "CANCELLED",
-      notes: (currentAssignment.assignment.notes || "") + `\n\nReassigned by admin. ${notes || ""}`,
     })
     .where(eq(serviceAssignment.id, assignmentId));
+
+  // Get professional user ID for notification
+  const [currentProf] = await db
+    .select({ userId: workerProfile.userId })
+    .from(workerProfile)
+    .where(eq(workerProfile.id, currentAssignment.assignment.professionalId))
+    .limit(1);
+
+  // Send email notification for cancellation to professional (non-blocking)
+  if (currentProf) {
+    const [profUser] = await db
+      .select({ name: user.name, email: user.email })
+      .from(user)
+      .where(eq(user.id, currentProf.userId))
+      .limit(1);
+
+    if (profUser) {
+      sendEmailNotification("WORK_CANCELLED", {
+        recipientId: currentProf.userId,
+        recipientType: "PROFESSIONAL",
+        recipientName: profUser.name,
+        recipientEmail: profUser.email,
+        serviceRequestId: currentAssignment.serviceRequestId,
+        requestTitle: "Service Request",
+        categoryName: "Service",
+        location: "N/A",
+        status: "CANCELLED",
+      }).catch((err) => {
+        console.error("Failed to send email notification:", err);
+      });
+    }
+  }
+
+  // Get customer details for cancellation notification
+  const [customer] = await db
+    .select({ id: user.id, name: user.name, email: user.email })
+    .from(user)
+    .innerJoin(serviceRequest, eq(serviceRequest.customerId, user.id))
+    .where(eq(serviceRequest.id, currentAssignment.serviceRequestId))
+    .limit(1);
+
+  // Send email notification to customer (non-blocking)
+  if (customer) {
+    sendEmailNotification("REQUEST_CANCELLED", {
+      recipientId: customer.id,
+      recipientType: "CUSTOMER",
+      recipientName: customer.name,
+      recipientEmail: customer.email,
+      serviceRequestId: currentAssignment.serviceRequestId,
+      requestTitle: "Service Request",
+      categoryName: "Service",
+      location: "N/A",
+      status: "CANCELLED",
+    }).catch((err) => {
+      console.error("Failed to send email notification:", err);
+    });
+  }
 
   // Create new assignment
   const [newAssignment] = await db
@@ -513,10 +742,6 @@ export async function reassignProfessional(input: z.infer<typeof reassignProfess
       professionalId: newProfessionalId,
       assignedBy: adminId,
       status: "ASSIGNED",
-      scheduledDate: currentAssignment.assignment.scheduledDate,
-      scheduledTime: currentAssignment.assignment.scheduledTime,
-      notes: notes || currentAssignment.assignment.notes,
-      priority: currentAssignment.assignment.priority,
     })
     .returning();
 
@@ -530,7 +755,12 @@ export async function reassignProfessional(input: z.infer<typeof reassignProfess
   });
 
   // Send notification to new professional
-  const newProfessionalUserId = (await db.select({ userId: professionalProfile.userId }).from(professionalProfile).where(eq(professionalProfile.id, newProfessionalId)).limit(1))[0]?.userId || "";
+  const [newProfWorker] = await db
+    .select({ userId: workerProfile.userId })
+    .from(workerProfile)
+    .where(eq(workerProfile.id, newProfessionalId))
+    .limit(1);
+  const newProfessionalUserId = newProfWorker?.userId || "";
   if (newProfessionalUserId) {
     await db.insert(notification).values({
       userId: newProfessionalUserId,
@@ -563,7 +793,13 @@ export async function getAssignmentHistory(serviceRequestId: string) {
       adminName: user.name,
     })
     .from(serviceStatusHistory)
-    .leftJoin(serviceAssignment, eq(serviceAssignment.serviceRequestId, serviceStatusHistory.serviceRequestId))
+    .leftJoin(
+      serviceAssignment,
+      eq(
+        serviceAssignment.serviceRequestId,
+        serviceStatusHistory.serviceRequestId,
+      ),
+    )
     .leftJoin(user, eq(user.id, serviceStatusHistory.changedBy))
     .where(eq(serviceStatusHistory.serviceRequestId, serviceRequestId))
     .orderBy(desc(serviceStatusHistory.createdAt));
@@ -574,7 +810,9 @@ export async function getAssignmentHistory(serviceRequestId: string) {
   };
 }
 
-export async function getAssignmentByServiceRequestId(serviceRequestId: string) {
+export async function getAssignmentByServiceRequestId(
+  serviceRequestId: string,
+) {
   const staff = await requireStaff();
   if (!staff) {
     return {

@@ -6,8 +6,7 @@ import { headers } from "next/headers";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { user } from "@/lib/db/schema";
-import { managedConversation, managedMessage } from "@/lib/db/managed-schema";
+import { user, managedConversation, managedMessage } from "@/lib/db/schema";
 
 const messageSchema = z.object({
   conversationId: z.string().uuid().optional(),

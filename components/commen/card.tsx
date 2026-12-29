@@ -15,7 +15,7 @@ export function Card({ children, className = "", padding = "md" }: CardProps) {
   };
 
   return (
-    <div className={`rounded-2xl border border-[#dfeae3] bg-white shadow-sm ${paddingStyles[padding]} ${className}`}>
+    <div className={`rounded-2xl border border-[#DCE6EF] bg-white shadow-sm ${paddingStyles[padding]} ${className}`}>
       {children}
     </div>
   );

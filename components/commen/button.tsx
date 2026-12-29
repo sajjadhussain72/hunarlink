@@ -16,13 +16,13 @@ export function Button({
   disabled,
   ...props 
 }: ButtonProps) {
-  const baseStyles = "inline-flex items-center justify-center font-bold transition-all disabled:opacity-60 disabled:cursor-not-allowed";
+  const baseStyles = "inline-flex items-center justify-center font-semibold transition-all disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-[#55B7DC] focus:ring-offset-2";
   
   const variantStyles = {
-    primary: "bg-[#153443] text-white hover:bg-[#1a3d4f]",
-    secondary: "bg-[#f5b841] text-[#153443] hover:bg-[#e6a83a]",
-    outline: "border border-[#dfeae3] bg-white text-[#153443] hover:bg-gray-50",
-    danger: "bg-red-500 text-white hover:bg-red-600",
+    primary: "bg-[#55B7DC] text-white hover:bg-[#4A9FC2]",
+    secondary: "bg-white text-[#455575] border border-[#DCE6EF] hover:bg-gray-50",
+    outline: "border border-[#DCE6EF] bg-white text-[#172B4D] hover:bg-[#F5F9FC]",
+    danger: "bg-[#DC5555] text-white hover:bg-[#C44D4D] focus:ring-[#DC5555]",
   };
   
   const sizeStyles = {

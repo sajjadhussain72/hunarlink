@@ -8,11 +8,12 @@ import { and, eq } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import {
-  customerProfile,
   serviceCategory,
   serviceRequest,
   serviceStatusHistory,
-} from "@/lib/db/managed-schema";
+} from "@/lib/db/schema";
+import { customerProfile } from "@/lib/db/managed-schema";
+import { sendEmailNotification } from "@/lib/notifications";
 
 const requestSchema = z.object({
   categorySlug: z.string().min(1),
@@ -26,6 +27,7 @@ const requestSchema = z.object({
   areaId: z.string().uuid().optional(),
   districtId: z.string().uuid().optional(),
   cityTownId: z.string().uuid().optional(),
+  preferredProfessionalId: z.string().uuid().optional(),
 });
 
 export async function createServiceRequest(
@@ -44,7 +46,7 @@ export async function createServiceRequest(
       message: "Please sign in to book a HunarLink service.",
     };
   const [category] = await db
-    .select({ id: serviceCategory.id })
+    .select({ id: serviceCategory.id, name: serviceCategory.name })
     .from(serviceCategory)
     .where(
       and(
@@ -72,6 +74,7 @@ export async function createServiceRequest(
       areaId: parsed.data.areaId,
       districtId: parsed.data.districtId,
       cityTownId: parsed.data.cityTownId,
+      preferredProfessionalId: parsed.data.preferredProfessionalId,
     })
     .returning({ id: serviceRequest.id });
   await db
@@ -86,6 +89,22 @@ export async function createServiceRequest(
     .insert(customerProfile)
     .values({ userId: session.user.id })
     .onConflictDoNothing();
+  
+  // Send email notification for request received (non-blocking)
+  sendEmailNotification('REQUEST_RECEIVED', {
+    recipientId: session.user.id,
+    recipientType: 'CUSTOMER',
+    recipientName: session.user.name,
+    recipientEmail: session.user.email,
+    serviceRequestId: request.id,
+    requestTitle: parsed.data.title,
+    categoryName: category.name || 'Service',
+    location: parsed.data.address,
+    status: 'REQUESTED',
+  }).catch((err) => {
+    console.error('Failed to send email notification:', err);
+  });
+  
   revalidatePath("/dashboard");
   return { ok: true, requestId: request.id };
 }

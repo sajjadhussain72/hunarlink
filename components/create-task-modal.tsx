@@ -3,16 +3,10 @@
 import { useState, useEffect, useTransition } from 'react'
 import { X, Search, MapPin, Clock, AlertCircle, BriefcaseBusiness } from 'lucide-react'
 import { Avatar } from '@/components/commen/avatar'
+import { Dropdown } from '@/components/commen/dropdown'
 import { createDirectTask, getAllAssignableProfessionals, getServiceCategories } from '@/app/actions/task-management'
 
 interface Professional {
-  profile: {
-    id: string
-    userId: string
-    profession: string
-    status: string
-    verificationStatus: string
-  } | null
   user: {
     id: string
     name: string
@@ -85,17 +79,6 @@ export function CreateTaskModal({ isOpen, onClose, onSuccess }: CreateTaskModalP
       (p.user.email && p.user.email.toLowerCase().includes(searchQuery.toLowerCase())) ||
       (p.user.phone && p.user.phone.includes(searchQuery))
     )
-    .map(p => ({
-      ...p,
-      // Use workerProfile data if professionalProfile is null
-      profile: p.profile || {
-        id: p.workerProfile.id,
-        userId: p.user.id,
-        profession: p.workerProfile.profession,
-        status: 'APPROVED',
-        verificationStatus: p.workerProfile.verificationStatus
-      }
-    }))
 
   const handleCreateTask = () => {
     if (!selectedProfessional) {
@@ -116,7 +99,7 @@ export function CreateTaskModal({ isOpen, onClose, onSuccess }: CreateTaskModalP
         title,
         description,
         categoryId: selectedCategory,
-        professionalId: selectedProfessional.profile?.id || selectedProfessional.workerProfile.id,
+        professionalId: selectedProfessional.workerProfile.id,
         address,
         urgency,
         scheduledDate: scheduledDate || undefined,
@@ -191,10 +174,10 @@ export function CreateTaskModal({ isOpen, onClose, onSuccess }: CreateTaskModalP
               <div className="space-y-3">
                 {filteredProfessionals.map((professional) => (
                   <button
-                    key={professional.profile?.id || professional.workerProfile.id}
+                    key={professional.workerProfile.id}
                     onClick={() => setSelectedProfessional(professional)}
                     className={`w-full rounded-2xl border p-4 text-left transition hover:border-[#2f765b] ${
-                      (selectedProfessional?.profile?.id || selectedProfessional?.workerProfile.id) === (professional.profile?.id || professional.workerProfile.id)
+                      selectedProfessional?.workerProfile.id === professional.workerProfile.id
                         ? 'border-[#2f765b] bg-[#eaf5f0]'
                         : 'border-[#e3ece7] bg-white'
                     }`}
@@ -236,18 +219,13 @@ export function CreateTaskModal({ isOpen, onClose, onSuccess }: CreateTaskModalP
             <div className="mt-4 space-y-4">
               <div>
                 <label className="block text-sm font-semibold text-[#60757b]">Service Category *</label>
-                <select
+                <Dropdown
+                  options={categories.map(cat => ({ label: cat.name, value: cat.id }))}
                   value={selectedCategory}
-                  onChange={(e) => setSelectedCategory(e.target.value)}
-                  className="mt-1 w-full rounded-xl border border-[#d5e2dc] px-3 py-2 text-sm font-bold focus:border-[#2f765b] focus:outline-none"
-                >
-                  <option value="">Select category</option>
-                  {categories.map((cat) => (
-                    <option key={cat.id} value={cat.id}>
-                      {cat.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setSelectedCategory}
+                  placeholder="Select category"
+                  className="mt-1"
+                />
               </div>
 
               <div>
@@ -311,30 +289,24 @@ export function CreateTaskModal({ isOpen, onClose, onSuccess }: CreateTaskModalP
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-semibold text-[#60757b]">Urgency</label>
-                  <select
+                  <Dropdown
+                    options={['LOW', 'NORMAL', 'HIGH', 'URGENT']}
                     value={urgency}
-                    onChange={(e) => setUrgency(e.target.value as 'LOW' | 'NORMAL' | 'HIGH' | 'URGENT')}
-                    className="mt-1 w-full rounded-xl border border-[#d5e2dc] px-3 py-2 text-sm font-bold focus:border-[#2f765b] focus:outline-none"
-                  >
-                    <option value="LOW">Low</option>
-                    <option value="NORMAL">Normal</option>
-                    <option value="HIGH">High</option>
-                    <option value="URGENT">Urgent</option>
-                  </select>
+                    onChange={(value) => setUrgency(value as 'LOW' | 'NORMAL' | 'HIGH' | 'URGENT')}
+                    placeholder="Select urgency"
+                    className="mt-1"
+                  />
                 </div>
 
                 <div>
                   <label className="block text-sm font-semibold text-[#60757b]">Priority</label>
-                  <select
+                  <Dropdown
+                    options={['LOW', 'NORMAL', 'HIGH', 'URGENT']}
                     value={priority}
-                    onChange={(e) => setPriority(e.target.value as 'LOW' | 'NORMAL' | 'HIGH' | 'URGENT')}
-                    className="mt-1 w-full rounded-xl border border-[#d5e2dc] px-3 py-2 text-sm font-bold focus:border-[#2f765b] focus:outline-none"
-                  >
-                    <option value="LOW">Low</option>
-                    <option value="NORMAL">Normal</option>
-                    <option value="HIGH">High</option>
-                    <option value="URGENT">Urgent</option>
-                  </select>
+                    onChange={(value) => setPriority(value as 'LOW' | 'NORMAL' | 'HIGH' | 'URGENT')}
+                    placeholder="Select priority"
+                    className="mt-1"
+                  />
                 </div>
               </div>
 

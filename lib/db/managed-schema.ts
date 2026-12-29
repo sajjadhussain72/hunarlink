@@ -65,6 +65,7 @@ export const serviceRequest = pgTable(
     address: text("address").notNull(),
     preferredDate: timestamp("preferred_date"),
     preferredTime: text("preferred_time"),
+    preferredProfessionalId: uuid("preferred_professional_id"),
     status: text("status").notNull().default("REQUESTED"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
@@ -74,6 +75,9 @@ export const serviceRequest = pgTable(
       table.customerId,
     ),
     statusIdx: index("service_request_status_idx").on(table.status),
+    preferredProfessionalIdIdx: index("service_request_preferred_professional_id_idx").on(
+      table.preferredProfessionalId,
+    ),
   }),
 );
 export const serviceStatusHistory = pgTable("service_status_history", {
@@ -335,3 +339,35 @@ export const assignmentPriorities = [
   "URGENT",
 ] as const;
 export type AssignmentPriority = (typeof assignmentPriorities)[number];
+
+export const emailNotificationLog = pgTable(
+  "email_notification_log",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    serviceRequestId: uuid("service_request_id"),
+    recipientId: text("recipient_id").notNull(),
+    recipientType: text("recipient_type").notNull(),
+    eventType: text("event_type").notNull(),
+    status: text("status").notNull(),
+    toEmail: text("to_email").notNull(),
+    subject: text("subject").notNull(),
+    errorMessage: text("error_message"),
+    resendId: text("resend_id"),
+    sentAt: timestamp("sent_at"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => ({
+    serviceRequestIdIdx: index("email_notification_log_service_request_id_idx").on(
+      table.serviceRequestId,
+    ),
+    recipientIdIdx: index("email_notification_log_recipient_id_idx").on(
+      table.recipientId,
+    ),
+    eventTypeIdx: index("email_notification_log_event_type_idx").on(
+      table.eventType,
+    ),
+    recipientTypeIdx: index("email_notification_log_recipient_type_idx").on(
+      table.recipientType,
+    ),
+  }),
+);

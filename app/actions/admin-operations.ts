@@ -9,7 +9,7 @@ import {
   serviceCategory,
   serviceRequest,
   serviceStatusHistory,
-} from "@/lib/db/managed-schema";
+} from "@/lib/db/schema";
 
 async function staffUser() {
   const session = await auth.api.getSession({ headers: await headers() });

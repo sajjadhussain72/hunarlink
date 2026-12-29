@@ -1,19 +1,11 @@
 "use server";
 
-import { and, desc, eq, like, or } from "drizzle-orm";
+import { and, desc, eq, like, or, aliasedTable } from "drizzle-orm";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { user, serviceCategory, workerProfile } from "@/lib/db/schema";
-import {
-  serviceRequest,
-  serviceAssignment,
-  serviceStatusHistory,
-  professionalProfile,
-  notification,
-  assignmentPriorities,
-} from "@/lib/db/managed-schema";
+import { user, serviceCategory, workerProfile, serviceRequest, serviceAssignment, serviceStatusHistory, notification, assignmentPriorities } from "@/lib/db/schema";
 import { requireStaff } from "@/lib/auth/staff";
 
 
@@ -65,12 +57,15 @@ export async function getAllAssignments(filters?: z.infer<typeof getAssignmentsS
     conditions.push(eq(serviceRequest.categoryId, filtersData.categoryId));
   }
 
+  const professionalUser = aliasedTable(user, "professional_user");
+
   if (filtersData.search) {
     const searchTerm = `%${filtersData.search}%`;
     conditions.push(
       or(
         like(serviceRequest.title, searchTerm),
         like(user.name, searchTerm),
+        like(professionalUser.name, searchTerm),
         like(serviceRequest.address, searchTerm)
       )
     );
@@ -97,11 +92,11 @@ export async function getAllAssignments(filters?: z.infer<typeof getAssignmentsS
         phone: user.phone,
       },
       professional: {
-        id: professionalProfile.id,
-        name: user.name,
-        email: user.email,
-        phone: user.phone,
-        image: user.image,
+        id: workerProfile.id,
+        name: professionalUser.name,
+        email: professionalUser.email,
+        phone: professionalUser.phone,
+        image: professionalUser.image,
         profession: workerProfile.profession,
       },
     })
@@ -109,9 +104,8 @@ export async function getAllAssignments(filters?: z.infer<typeof getAssignmentsS
     .innerJoin(serviceRequest, eq(serviceRequest.id, serviceAssignment.serviceRequestId))
     .innerJoin(serviceCategory, eq(serviceCategory.id, serviceRequest.categoryId))
     .innerJoin(user, eq(user.id, serviceRequest.customerId))
-    .innerJoin(professionalProfile, eq(professionalProfile.id, serviceAssignment.professionalId))
-    .innerJoin(user, eq(user.id, professionalProfile.userId))
-    .innerJoin(workerProfile, eq(workerProfile.userId, professionalProfile.userId))
+    .innerJoin(workerProfile, eq(workerProfile.id, serviceAssignment.professionalId))
+    .innerJoin(professionalUser, eq(professionalUser.id, workerProfile.userId))
     .where(conditions.length > 0 ? and(...conditions) : undefined)
     .orderBy(desc(serviceAssignment.assignedAt));
 
@@ -172,7 +166,6 @@ export async function getAllAssignableProfessionals() {
   // Use workerProfile as primary table to include all verified professionals
   const professionals = await db
     .select({
-      profile: professionalProfile,
       user: {
         id: user.id,
         name: user.name,
@@ -191,7 +184,6 @@ export async function getAllAssignableProfessionals() {
     })
     .from(workerProfile)
     .innerJoin(user, eq(user.id, workerProfile.userId))
-    .leftJoin(professionalProfile, eq(professionalProfile.userId, workerProfile.userId))
     .where(
       and(
         eq(workerProfile.verificationStatus, "VERIFIED"),
@@ -250,7 +242,6 @@ export async function createDirectTask(input: z.infer<typeof createDirectTaskSch
   // Verify the professional is assignable
   const [professional] = await db
     .select({
-      profile: professionalProfile,
       userProfile: {
         id: user.id,
         status: user.status,
@@ -262,7 +253,6 @@ export async function createDirectTask(input: z.infer<typeof createDirectTaskSch
     })
     .from(workerProfile)
     .innerJoin(user, eq(user.id, workerProfile.userId))
-    .leftJoin(professionalProfile, eq(professionalProfile.userId, workerProfile.userId))
     .where(eq(workerProfile.id, professionalId))
     .limit(1);
 
@@ -273,12 +263,11 @@ export async function createDirectTask(input: z.infer<typeof createDirectTaskSch
     };
   }
 
-  // Check eligibility based on workerProfile verification (primary) or professionalProfile status
+  // Check eligibility based on workerProfile verification
   const isVerified = professional.workerProfile.verificationStatus === "VERIFIED";
-  const isApproved = professional.profile?.status === "APPROVED" || !professional.profile;
   const isActive = professional.userProfile.status === "ACTIVE";
 
-  if (!isVerified || !isApproved || !isActive) {
+  if (!isVerified || !isActive) {
     return {
       ok: false as const,
       message: "Professional is not eligible for assignment.",
@@ -309,10 +298,6 @@ export async function createDirectTask(input: z.infer<typeof createDirectTaskSch
       professionalId,
       assignedBy: adminId,
       status: "ASSIGNED",
-      scheduledDate: scheduledDate ? new Date(scheduledDate).toISOString().split('T')[0] : null,
-      scheduledTime,
-      notes,
-      priority,
     })
     .returning();
 
@@ -359,66 +344,5 @@ export async function getServiceCategories() {
   return {
     ok: true as const,
     categories,
-  };
-}
-
-export async function syncProfessionalProfiles() {
-  const staff = await requireStaff();
-  if (!staff) {
-    return {
-      ok: false as const,
-      message: "Staff access required.",
-    };
-  }
-
-  // Get all verified worker profiles that don't have professionalProfile entries
-  const verifiedWorkers = await db
-    .select({
-      userId: workerProfile.userId,
-      profession: workerProfile.profession,
-      bio: workerProfile.bio,
-      experienceYears: workerProfile.experienceYears,
-      verificationStatus: workerProfile.verificationStatus,
-      availabilityStatus: workerProfile.availabilityStatus,
-      verifiedAt: workerProfile.verifiedAt,
-      approvedBy: workerProfile.approvedBy,
-      approvedAt: workerProfile.approvedAt,
-    })
-    .from(workerProfile)
-    .where(eq(workerProfile.verificationStatus, "VERIFIED"));
-
-  let synced = 0;
-  let skipped = 0;
-
-  for (const worker of verifiedWorkers) {
-    // Check if professionalProfile entry exists
-    const [existing] = await db
-      .select()
-      .from(professionalProfile)
-      .where(eq(professionalProfile.userId, worker.userId))
-      .limit(1);
-
-    if (existing) {
-      skipped++;
-    } else {
-      await db.insert(professionalProfile).values({
-        userId: worker.userId,
-        profession: worker.profession,
-        bio: worker.bio,
-        experienceYears: worker.experienceYears,
-        status: "APPROVED",
-        verificationStatus: worker.verificationStatus,
-        availabilityStatus: worker.availabilityStatus,
-        updatedAt: new Date(),
-      });
-      synced++;
-    }
-  }
-
-  return {
-    ok: true as const,
-    message: `Synced ${synced} professional profiles. Skipped ${skipped} existing entries.`,
-    synced,
-    skipped,
   };
 }

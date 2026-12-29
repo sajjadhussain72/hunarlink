@@ -13,9 +13,10 @@ interface DropdownProps {
   onChange: (value: string) => void;
   className?: string;
   placeholder?: string;
+  disabled?: boolean;
 }
 
-export function Dropdown({ options, value, onChange, className = "", placeholder = "Select an option" }: DropdownProps) {
+export function Dropdown({ options, value, onChange, className = "", placeholder = "Select an option", disabled = false }: DropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
 
   const isObjectOptions = options.length > 0 && typeof options[0] === 'object';
@@ -27,8 +28,9 @@ export function Dropdown({ options, value, onChange, className = "", placeholder
     <div className={`relative w-full ${className}`}>
       <button
         type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className="flex w-full items-center justify-between rounded-xl border p-3 text-left pr-3"
+        onClick={() => !disabled && setIsOpen(!isOpen)}
+        disabled={disabled}
+        className="flex w-full items-center justify-between rounded-xl border border-[#DCE6EF] bg-white p-3 text-left pr-3 text-[#172B4D] focus:border-[#55B7DC] focus:ring-2 focus:ring-[#55B7DC]/20 focus:outline-none transition-all disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {selectedLabel}
         <svg
@@ -45,7 +47,7 @@ export function Dropdown({ options, value, onChange, className = "", placeholder
       </button>
 
       {isOpen && (
-        <ul className="absolute z-10 mt-1 w-full rounded-xl border bg-white p-1 shadow-lg">
+        <ul className="absolute z-50 mt-1 w-full rounded-xl border border-[#DCE6EF] bg-white p-1 shadow-lg max-h-60 overflow-auto">
           {isObjectOptions ? (
             (options as DropdownOption[]).map((option) => (
               <li key={option.value}>
@@ -55,7 +57,7 @@ export function Dropdown({ options, value, onChange, className = "", placeholder
                     onChange(option.value);
                     setIsOpen(false);
                   }}
-                  className="w-full rounded-lg px-3 py-2 text-left hover:bg-gray-100"
+                  className="w-full rounded-lg px-3 py-2 text-left text-[#172B4D] hover:bg-[#F5F9FC] focus:bg-[#F5F9FC] transition-colors"
                 >
                   {option.label}
                 </button>
@@ -70,7 +72,7 @@ export function Dropdown({ options, value, onChange, className = "", placeholder
                     onChange(option);
                     setIsOpen(false);
                   }}
-                  className="w-full rounded-lg px-3 py-2 text-left hover:bg-gray-100"
+                  className="w-full rounded-lg px-3 py-2 text-left text-[#172B4D] hover:bg-[#F5F9FC] focus:bg-[#F5F9FC] transition-colors"
                 >
                   {option}
                 </button>

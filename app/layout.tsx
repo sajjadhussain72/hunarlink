@@ -13,7 +13,7 @@ const inter = Inter({
 export const metadata: Metadata = {
   title: 'HunarLink — Find Local Skills. Hire with Confidence.',
   description: 'Discover trusted local workers and skilled professionals in Gilgit-Baltistan. Book electricians, plumbers, carpenters, and more.',
-  keywords: ['HunarLink', 'local services', 'Gilgit-Baltistan', 'electrician', 'plumber', 'carpenter', 'skilled workers', 'home services'],
+  keywords: ['HunarLink', 'local services', 'Gilgit-Baltistan', 'electrician', 'plumber', 'carpenter', 'skilled workers', 'home services', 'Pakistan'],
   authors: [{ name: 'HunarLink' }],
   creator: 'HunarLink',
   publisher: 'HunarLink',
@@ -23,17 +23,29 @@ export const metadata: Metadata = {
     locale: 'en_US',
     url: 'https://hunarlink.com',
     title: 'HunarLink — Find Local Skills. Hire with Confidence.',
-    description: 'Discover trusted local workers and skilled professionals in Gilgit-Baltistan.',
+    description: 'Discover trusted local workers and skilled professionals in Gilgit-Baltistan. Professional services, managed by HunarLink.',
     siteName: 'HunarLink',
+    images: [
+      {
+        url: 'https://hunarlink.com/og-image.png',
+        width: 1200,
+        height: 630,
+        alt: 'HunarLink - Professional Services in Gilgit-Baltistan',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'HunarLink — Find Local Skills. Hire with Confidence.',
     description: 'Discover trusted local workers and skilled professionals in Gilgit-Baltistan.',
+    images: ['https://hunarlink.com/og-image.png'],
   },
   icons: {
     icon: '/icon.svg',
     apple: '/icon.svg',
+  },
+  verification: {
+    google: 'your-google-verification-code',
   },
 }
 
@@ -51,16 +63,18 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning className={inter.variable}>
-      <head>
+    <html lang="en" className={inter.variable} suppressHydrationWarning>
+      <head suppressHydrationWarning>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       </head>
       <body className="font-sans antialiased" suppressHydrationWarning>
-        <div suppressHydrationWarning>
-          {children}
-        </div>
-        {process.env.NODE_ENV === 'production' && <Analytics />}
+        {children}
+        {process.env.NODE_ENV === 'production' && (
+          <div suppressHydrationWarning>
+            <Analytics />
+          </div>
+        )}
       </body>
     </html>
   )

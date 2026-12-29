@@ -4,16 +4,10 @@ import { useState, useEffect, useTransition, useMemo } from 'react'
 import Link from 'next/link'
 import { BriefcaseBusiness, Filter, Search, Calendar, MapPin, User, CheckCircle2, Clock, AlertCircle, RefreshCw } from 'lucide-react'
 import { Avatar } from '@/components/commen/avatar'
-import { getAllAssignableProfessionals, syncProfessionalProfiles } from '@/app/actions/task-management'
+import { Dropdown } from '@/components/commen/dropdown'
+import { getAllAssignableProfessionals } from '@/app/actions/task-management'
 
 interface Professional {
-  profile: {
-    id: string
-    userId: string
-    profession: string
-    status: string
-    verificationStatus: string
-  } | null
   user: {
     id: string
     name: string
@@ -37,9 +31,7 @@ export default function AdminAllProfessionalsPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [loading, setLoading] = useState(true)
-  const [syncing, setSyncing] = useState(false)
   const [error, setError] = useState('')
-  const [success, setSuccess] = useState('')
   const [, startTransition] = useTransition()
 
   const loadProfessionals = () => {
@@ -71,124 +63,68 @@ export default function AdminAllProfessionalsPage() {
     if (statusFilter) {
       filtered = filtered.filter((p) => p.workerProfile.availabilityStatus === statusFilter)
     }
-    // Map to ensure profile is not null
-    return filtered.map(p => ({
-      ...p,
-      profile: p.profile || {
-        id: p.workerProfile.id,
-        userId: p.user.id,
-        profession: p.workerProfile.profession,
-        status: 'APPROVED',
-        verificationStatus: p.workerProfile.verificationStatus
-      }
-    }))
+    return filtered
   }, [searchQuery, statusFilter, professionals])
-
-  const handleSync = () => {
-    setSyncing(true)
-    setError('')
-    setSuccess('')
-    startTransition(async () => {
-      const result = await syncProfessionalProfiles()
-      if (result.ok) {
-        setSuccess(result.message)
-        loadProfessionals()
-      } else {
-        setError(result.message)
-      }
-      setSyncing(false)
-    })
-  }
 
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'ONLINE':
-        return 'bg-[#eaf5f0] text-[#2f765b]'
+        return 'bg-[#E8F4F8] text-[#0EA5C6]'
       case 'OFFLINE':
-        return 'bg-[#f5f5f5] text-[#60757b]'
+        return 'bg-[#F5F9FC] text-[#64748B]'
       default:
-        return 'bg-[#f5f5f5] text-[#60757b]'
+        return 'bg-[#F5F9FC] text-[#64748B]'
     }
   }
 
   return (
     <div suppressHydrationWarning>
       <div>
-        <p className="text-sm font-bold text-[#c47b13]">Professional management</p>
-        <h2 className="mt-2 text-4xl font-black">All Professionals</h2>
-        <p className="mt-3 max-w-2xl text-[#60757b]">
+        <p className="text-sm font-semibold text-[#55B7DC]">Professional management</p>
+        <h2 className="mt-2 text-3xl font-bold text-[#172B4D]">All Professionals</h2>
+        <p className="mt-3 max-w-2xl text-[#64748B]">
           View all verified professionals, their availability, and current assignments.
         </p>
       </div>
 
       {error && (
-        <div className="mt-6 rounded-xl bg-red-50 p-4 text-sm font-semibold text-red-700">
+        <div className="mt-6 rounded-xl bg-[#DC5555]/10 border border-[#DC5555]/20 p-4 text-sm font-semibold text-[#DC5555]">
           <AlertCircle className="mr-2 inline" />
           {error}
         </div>
       )}
 
-      {success && (
-        <div className="mt-6 rounded-xl bg-green-50 p-4 text-sm font-semibold text-green-700">
-          <CheckCircle2 className="mr-2 inline" />
-          {success}
-        </div>
-      )}
-
-      {/* Sync Button */}
-      <div className="mt-6 flex items-center justify-between rounded-2xl border border-[#e3ece7] bg-white p-4">
-        <div className="flex items-center gap-3">
-          <RefreshCw className="size-5 text-[#c47b13]" />
-          <div>
-            <p className="text-sm font-bold text-[#153443]">Sync Professional Profiles</p>
-            <p className="text-xs text-[#60757b]">
-              Migrate verified workers to professional profile table
-            </p>
-          </div>
-        </div>
-        <button
-          onClick={handleSync}
-          disabled={syncing}
-          className="rounded-xl bg-[#2f765b] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#256b4f] disabled:opacity-60"
-        >
-          {syncing ? 'Syncing...' : 'Sync Now'}
-        </button>
-      </div>
-
       {/* Filters */}
-      <div className="mt-6 flex flex-wrap gap-4 rounded-2xl border border-[#e3ece7] bg-white p-4">
-        <div className="flex flex-1 items-center gap-2 rounded-xl border border-[#d9e5df] bg-[#fbfcfa] px-4 py-2">
-          <Search className="size-4 text-[#60757b]" />
+      <div className="mt-6 flex flex-wrap gap-4 rounded-2xl border border-[#DCE6EF] bg-white p-4">
+        <div className="flex flex-1 items-center gap-2 rounded-xl border border-[#DCE6EF] bg-[#F5F9FC] px-4 py-2">
+          <Search className="size-4 text-[#64748B]" />
           <input
             type="text"
             placeholder="Search by name, email, phone..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="flex-1 bg-transparent text-sm outline-none placeholder:text-[#60757b]/50"
+            className="flex-1 bg-transparent text-sm outline-none placeholder:text-[#64748B]/50"
           />
         </div>
-        <div className="flex items-center gap-2 rounded-xl border border-[#d9e5df] bg-[#fbfcfa] px-4 py-2">
-          <Filter className="size-4 text-[#60757b]" />
-          <select
+        <div className="flex items-center gap-2 rounded-xl border border-[#DCE6EF] bg-[#F5F9FC] px-4 py-2">
+          <Filter className="size-4 text-[#64748B]" />
+          <Dropdown
+            options={["", "ONLINE", "OFFLINE", "BUSY"]}
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            onChange={setStatusFilter}
+            placeholder="All Status"
             className="bg-transparent text-sm outline-none"
-          >
-            <option value="">All Status</option>
-            <option value="ONLINE">Online</option>
-            <option value="OFFLINE">Offline</option>
-            <option value="BUSY">Busy</option>
-          </select>
+          />
         </div>
       </div>
 
       {/* Professionals List */}
       {loading ? (
-        <div className="mt-6 text-center text-sm text-[#60757b]">
+        <div className="mt-6 text-center text-sm text-[#64748B]">
           Loading professionals...
         </div>
       ) : filteredProfessionals.length === 0 ? (
-        <div className="mt-6 text-center text-sm text-[#60757b]">
+        <div className="mt-6 text-center text-sm text-[#64748B]">
           {professionals.length === 0
             ? 'No verified professionals found.'
             : 'No professionals match your filters.'}
@@ -197,8 +133,8 @@ export default function AdminAllProfessionalsPage() {
         <div className="mt-6 space-y-4">
           {filteredProfessionals.map((professional) => (
             <article
-              key={professional.profile?.id || professional.workerProfile.id}
-              className="rounded-2xl border border-[#e3ece7] bg-[#fbfcfa] p-6"
+              key={professional.workerProfile.id}
+              className="rounded-2xl border border-[#DCE6EF] bg-white p-6"
             >
               <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
                 <div className="flex items-start gap-4">
@@ -209,15 +145,15 @@ export default function AdminAllProfessionalsPage() {
                   />
                   <div className="flex-1">
                     <div className="flex items-center gap-2">
-                      <h3 className="font-bold text-[#153443]">{professional.user.name}</h3>
-                      {professional.profile?.verificationStatus === 'VERIFIED' && (
-                        <div className="flex size-5 items-center justify-center rounded-full bg-[#2f765b]">
+                      <h3 className="font-semibold text-[#172B4D]">{professional.user.name}</h3>
+                      {professional.workerProfile.verificationStatus === 'VERIFIED' && (
+                        <div className="flex size-5 items-center justify-center rounded-full bg-[#55B7DC]">
                           <CheckCircle2 className="size-3 text-white" />
                         </div>
                       )}
                     </div>
-                    <p className="mt-1 text-sm text-[#60757b]">{professional.workerProfile.profession}</p>
-                    <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-[#60757b]">
+                    <p className="mt-1 text-sm text-[#64748B]">{professional.workerProfile.profession}</p>
+                    <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-[#64748B]">
                       <div className="flex items-center gap-1">
                         <Clock className="size-4" />
                         <span>{professional.workerProfile.experienceYears} years experience</span>
@@ -230,8 +166,8 @@ export default function AdminAllProfessionalsPage() {
                 </div>
                 <div className="flex flex-col gap-2">
                   <Link
-                    href={`/admin/tasks?professionalId=${professional.profile?.id || professional.workerProfile.id}`}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#2f765b] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#256b4f]"
+                    href={`/admin/tasks?professionalId=${professional.workerProfile.id}`}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#55B7DC] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#4A9FC2]"
                   >
                     <BriefcaseBusiness className="size-4" />
                     View Assignments
@@ -239,7 +175,7 @@ export default function AdminAllProfessionalsPage() {
                 </div>
               </div>
 
-              <div className="mt-4 flex flex-wrap gap-4 border-t border-[#edf1ee] pt-4 text-sm text-[#60757b]">
+              <div className="mt-4 flex flex-wrap gap-4 border-t border-[#DCE6EF] pt-4 text-sm text-[#64748B]">
                 <div className="flex items-center gap-2">
                   <User className="size-4" />
                   <span>{professional.user.email}</span>

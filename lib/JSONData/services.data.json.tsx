@@ -1,0 +1,285 @@
+export const serviceImages: Record<string, string[]> = {
+  painting: [
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+  ],
+
+  plumbing: [
+    "/services/plumbing/1.jpg",
+    "/services/plumbing/2.jpg",
+    "/services/plumbing/3.jpg",
+    "/services/plumbing/4.jpg",
+  ],
+
+  electrical: [
+    "/services/electrical/1.jpg",
+    "/services/electrical/2.jpg",
+    "/services/electrical/3.jpg",
+    "/services/electrical/4.jpg",
+  ],
+
+  carpentry: [
+    "/services/carpentry/1.jpg",
+    "/services/carpentry/2.jpg",
+    "/services/carpentry/3.jpg",
+    "/services/carpentry/4.jpg",
+  ],
+
+  "glass-worker": [
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+  ],
+  "home-maintenance": [
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+  ],
+  "internet-network-technician": [
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+  ],
+  "loading-shifting-worker": [
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+  ],
+  mason: [
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+  ],
+  mechanic: [
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+  ],
+  "ac-technician": [
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+  ],
+  "cctv-technician": [
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+  ],
+  carpenter: [
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+  ],
+  cleaner: [
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+  ],
+  "construction-worker": [
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+  ],
+  driver: [
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+  ],
+  electrician: [
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+  ],
+  gardener: [
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+  ],
+  "other-local-services": [
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+  ],
+  painter: [
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+  ],
+  plumber: [
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+  ],
+  "refrigerator-technician": [
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+  ],
+  "solar-technician": [
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+  ],
+  "tile-worker": [
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+  ],
+  welder: [
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+    "/pexels-gaion-16215514.jpg",
+  ],
+};
+
+export const name = {
+  "glass-worker": [
+    "Glass Worker",
+    "Glass Worker",
+    "Glass Worker",
+    "Glass Worker",
+  ],
+  "ac-technician": [
+    "AC Technician",
+    "AC Technician",
+    "AC Technician",
+    "AC Technician"
+  ],
+  "cctv-technician": [
+    "CCTV Technician",
+    "CCTV Technician",
+    "CCTV Technician",
+    "CCTV Technician",
+  ],
+  carpenter: [
+    "Carpenter",
+    "Carpenter",
+    "Carpenter",
+    "Carpenter",
+  ],
+  cleaner: [
+    "House Cleaning",
+    "Carpet Cleaning",
+    "Junk Removal",
+    "Pressure Washing",
+  ],
+  "construction-worker": [
+    "Construction Worker",
+    "Construction Worker",
+    "Construction Worker",
+    "Construction Worker",
+  ],
+  driver: [
+    "Driver",
+    "Driver",
+    "Driver",
+    "Driver",
+  ],
+  electrician: [
+    "Electrician",
+    "Electrician",
+    "Electrician",
+    "Electrician",
+  ],
+  gardener: [
+    "Gardener",
+    "Gardener",
+    "Gardener",
+    "Gardener",
+  ],
+  "home-maintenance": [
+    "Home Maintenance",
+    "Home Maintenance",
+    "Home Maintenance",
+    "Home Maintenance",
+  ],
+  "internet-network-technician": [
+    "Internet / Network Technician",
+    "Internet / Network Technician",
+    "Internet / Network Technician",
+    "Internet / Network Technician",
+  ],
+  "loading-shifting-worker": [
+    "Loading / Shifting Worker",
+    "Loading / Shifting Worker",
+    "Loading / Shifting Worker",
+    "Loading / Shifting Worker",
+  ],
+  mason: [
+    "Mason",
+    "Mason",
+    "Mason",
+    "Mason",
+  ],
+  mechanic: [
+    "Mechanic",
+    "Mechanic",
+    "Mechanic",
+    "Mechanic",
+  ],
+  "other-local-services": [
+    "Other Local Services",
+    "Other Local Services",
+    "Other Local Services",
+    "Other Local Services",
+  ],
+  painter: [
+    "Painter",
+    "Painter",
+    "Painter",
+    "Painter",
+  ],
+  plumber: [
+    "Plumber",
+    "Plumber",
+    "Plumber",
+    "Plumber",
+  ],
+  "refrigerator-technician": [
+    "Refrigerator Technician",
+    "Refrigerator Technician",
+    "Refrigerator Technician",
+    "Refrigerator Technician",
+  ],
+  "solar-technician": [
+    "Solar Technician",
+    "Solar Technician",
+    "Solar Technician",
+    "Solar Technician",
+  ],
+  "tile-worker": [
+    "Tile Worker",
+    "Tile Worker",
+    "Tile Worker",
+    "Tile Worker",
+  ],
+  welder: [
+    "Welder",
+    "Welder",
+    "Welder",
+    "Welder",
+  ],
+};

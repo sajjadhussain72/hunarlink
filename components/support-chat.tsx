@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { MessageCircle, Send, ShieldCheck } from "lucide-react";
 import {
   deleteChatMessage,
@@ -144,8 +144,9 @@ export function SupportChat() {
     <section
       className="mt-8 overflow-hidden rounded-3xl border border-[#e3ece7] bg-white shadow-sm"
       aria-labelledby="support-chat-title"
+      suppressHydrationWarning
     >
-      <div className="flex items-center gap-3 border-b border-[#e3ece7] p-5">
+      <div className="flex items-center gap-3 border-b border-[#e3ece7] p-5" suppressHydrationWarning>
         <div className="flex size-11 items-center justify-center rounded-2xl bg-[#eaf5f0] text-[#2f765b]">
           <MessageCircle />
         </div>
@@ -158,7 +159,7 @@ export function SupportChat() {
           </p>
         </div>
       </div>
-      <div className="flex min-h-48 flex-col gap-3 bg-[#fbfcfa] p-5">
+      <div className="flex min-h-48 flex-col gap-3 bg-[#fbfcfa] p-5" suppressHydrationWarning>
         {!conversation && (
           <p className="text-sm text-[#60757b]">
             Loading your secure support chat…

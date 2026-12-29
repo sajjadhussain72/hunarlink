@@ -5,38 +5,38 @@ import { publicConfig } from "@/lib/public-config";
 
 export default function SupportPage() {
   return (
-    <main className="min-h-screen bg-[#fbfcfa] text-[#153443]" suppressHydrationWarning>
-      <div className="mx-auto max-w-3xl px-5 py-10 lg:px-8">
+    <main className="min-h-screen bg-[#F5F9FC] text-[#172B4D]" suppressHydrationWarning>
+      <div className="mx-auto max-w-3xl px-5 py-10 lg:px-8" suppressHydrationWarning>
         <Link
           href="/"
-          className="mb-10 inline-flex items-center gap-2 text-sm font-bold text-[#60757b]"
+          className="mb-10 inline-flex items-center gap-2 text-sm font-semibold text-[#64748B] hover:text-[#55B7DC]"
         >
           <ArrowLeft data-icon="inline-start" /> Back to HunarLink
         </Link>
-        <div className="rounded-3xl border border-[#e3ece7] bg-white p-8 shadow-sm md:p-12">
-          <div className="flex size-14 items-center justify-center rounded-2xl bg-[#fff4d8] text-[#c47b13]">
+        <div className="rounded-3xl border border-[#DCE6EF] bg-white p-8 shadow-sm md:p-12" suppressHydrationWarning>
+          <div className="flex size-14 items-center justify-center rounded-2xl bg-[#E8F4F8] text-[#55B7DC]" suppressHydrationWarning>
             <Headphones />
           </div>
-          <p className="mt-8 text-sm font-bold uppercase tracking-[.18em] text-[#c47b13]">
+          <p className="mt-8 text-sm font-semibold uppercase tracking-[.18em] text-[#55B7DC]">
             HunarLink support
           </p>
-          <h1 className="mt-3 text-4xl font-bold tracking-[-.04em]">
+          <h1 className="mt-3 text-4xl font-bold tracking-[-.04em] text-[#172B4D]">
             We manage the details, you get it done.
           </h1>
-          <p className="mt-4 max-w-xl leading-7 text-[#60757b]">
+          <p className="mt-4 max-w-xl leading-7 text-[#64748B]">
             Need help with a service request, appointment, invoice, or
             complaint? Contact the HunarLink team and we will take care of it.
           </p>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2">
+          <div className="mt-8 grid gap-4 sm:grid-cols-2" suppressHydrationWarning>
             <a
               href={
                 publicConfig.phone ? `tel:${publicConfig.phone}` : undefined
               }
-              className="rounded-2xl border border-[#e3ece7] p-5 transition hover:border-[#f5b841]"
+              className="rounded-2xl border border-[#DCE6EF] p-5 transition hover:border-[#55B7DC] hover:bg-[#F5F9FC]"
             >
-              <Phone className="text-[#c47b13]" />
-              <h2 className="mt-4 font-bold">Call HunarLink</h2>
-              <p className="mt-1 text-sm text-[#60757b]">
+              <Phone className="text-[#55B7DC]" />
+              <h2 className="mt-4 font-semibold text-[#172B4D]">Call HunarLink</h2>
+              <p className="mt-1 text-sm text-[#64748B]">
                 Speak with our service team.
               </p>
             </a>
@@ -48,11 +48,11 @@ export default function SupportPage() {
               }
               target="_blank"
               rel="noreferrer"
-              className="rounded-2xl border border-[#e3ece7] p-5 transition hover:border-[#f5b841]"
+              className="rounded-2xl border border-[#DCE6EF] p-5 transition hover:border-[#55B7DC] hover:bg-[#F5F9FC]"
             >
-              <MessageCircle className="text-[#c47b13]" />
-              <h2 className="mt-4 font-bold">WhatsApp HunarLink</h2>
-              <p className="mt-1 text-sm text-[#60757b]">
+              <MessageCircle className="text-[#55B7DC]" />
+              <h2 className="mt-4 font-semibold text-[#172B4D]">WhatsApp HunarLink</h2>
+              <p className="mt-1 text-sm text-[#64748B]">
                 Send a message about your request.
               </p>
             </a>
@@ -60,7 +60,7 @@ export default function SupportPage() {
           <SupportChat />
           <Link
             href="/book-service"
-            className="mt-8 inline-flex rounded-xl bg-[#153443] px-5 py-3 font-bold text-white"
+            className="mt-8 inline-flex rounded-xl bg-[#55B7DC] px-5 py-3 font-semibold text-white hover:bg-[#4A9FC2]"
           >
             Book a service
           </Link>

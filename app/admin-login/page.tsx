@@ -9,15 +9,15 @@ export const metadata = {
 export default function AdminLoginPage() {
   return (
     <main
-      className="flex min-h-screen items-center justify-center bg-[#f5f8f6] px-5 py-12"
+      className="flex min-h-screen items-center justify-center bg-[#F5F9FC] px-5 py-12"
       suppressHydrationWarning
     >
-      <section className="w-full max-w-md rounded-3xl border border-[#dbe7e0] bg-white p-8 shadow-sm">
-        <Link href="/" className="text-sm font-black text-[#c47b13]">
+      <section className="w-full max-w-md rounded-3xl border border-[#DCE6EF] bg-white p-8 shadow-sm">
+        <Link href="/" className="text-sm font-semibold text-[#55B7DC] hover:text-[#0EA5C6]">
           HunarLink
         </Link>
-        <h1 className="mt-5 text-3xl font-black text-[#153443]">Admin Login</h1>
-        <p className="mt-2 text-sm leading-6 text-[#60757b]">
+        <h1 className="mt-5 text-3xl font-bold text-[#172B4D]">Admin Login</h1>
+        <p className="mt-2 text-sm leading-6 text-[#64748B]">
           Sign in with an authorized Admin account to access the private
           operations CRM.
         </p>
@@ -26,7 +26,7 @@ export default function AdminLoginPage() {
         </div>
         <Link
           href="/"
-          className="mt-6 block text-center text-sm font-bold text-[#60757b]"
+          className="mt-6 block text-center text-sm font-semibold text-[#64748B] hover:text-[#55B7DC]"
         >
           Return to website
         </Link>
