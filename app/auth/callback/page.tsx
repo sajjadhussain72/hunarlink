@@ -1,10 +1,11 @@
+
 "use client";
 
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 
-export default function AuthCallbackPage() {
+function AuthCallbackContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const roleParam = searchParams.get("role") || "CUSTOMER";
@@ -14,11 +15,11 @@ export default function AuthCallbackPage() {
       try {
         // Get the current session after OAuth callback
         const { data: session } = await authClient.getSession();
-        
+
         if (session?.user) {
           const userRole = (session.user as any).role;
           let redirectPath = "/dashboard";
-          
+
           // If the user selected a specific role during sign-in, set it
           if (roleParam && roleParam !== userRole) {
             try {
@@ -31,18 +32,21 @@ export default function AuthCallbackPage() {
               console.error("Failed to set role:", error);
             }
           }
-          
+
           // Redirect based on the role
           if (roleParam === "PROFESSIONAL") {
-            // Professionals need to complete registration
             redirectPath = "/professional/register";
           } else if (userRole === "PROFESSIONAL") {
-            // Existing professional - check verification status
             try {
-              const profileCheck = await fetch("/api/user/professional-status");
+              const profileCheck = await fetch(
+                "/api/user/professional-status"
+              );
               const profileData = await profileCheck.json();
-              
-              if (!profileData.hasProfile || profileData.verificationStatus !== "VERIFIED") {
+
+              if (
+                !profileData.hasProfile ||
+                profileData.verificationStatus !== "VERIFIED"
+              ) {
                 redirectPath = "/professional/register";
               } else {
                 redirectPath = "/professional/dashboard";
@@ -50,10 +54,14 @@ export default function AuthCallbackPage() {
             } catch {
               redirectPath = "/professional/register";
             }
-          } else if (userRole === "STAFF" || userRole === "ADMIN" || userRole === "SUPER_ADMIN") {
+          } else if (
+            userRole === "STAFF" ||
+            userRole === "ADMIN" ||
+            userRole === "SUPER_ADMIN"
+          ) {
             redirectPath = "/admin";
           }
-          
+
           router.push(redirectPath);
         } else {
           // No session - redirect to sign in
@@ -75,5 +83,24 @@ export default function AuthCallbackPage() {
         <p className="mt-4 text-[#64748B]">Signing you in...</p>
       </div>
     </div>
+  );
+}
+
+export default function AuthCallbackPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#F5F9FC] flex items-center justify-center">
+          <div className="text-center">
+            <div className="inline-block size-8 animate-spin rounded-full border-4 border-[#55B7DC] border-t-transparent"></div>
+            <p className="mt-4 text-[#64748B]">
+              Signing you in...
+            </p>
+          </div>
+        </div>
+      }
+    >
+      <AuthCallbackContent />
+    </Suspense>
   );
 }
