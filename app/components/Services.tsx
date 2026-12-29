@@ -262,7 +262,7 @@ export default function Services() {
       {/* View All Services */}
       <div className="mt-8 sm:mt-12 text-center" suppressHydrationWarning>
         <Link
-          href="/book-service"
+          href="/professionals"
           className="inline-flex items-center gap-2 rounded-full
           border-2 border-[#55B7DC] px-4 sm:px-6 py-2.5 sm:py-3 text-sm sm:text-base font-semibold
           text-[#55B7DC] transition-all

@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 interface ServiceCategory {
   id: number;
@@ -68,13 +69,14 @@ export default function ServicesDropdown() {
               </div>
             ) : (
               services.map((service) => (
-                <button
+                <Link
+                  href='/book-service'
                   key={service.id}
-                  onClick={() => handleServiceClick(service.slug)}
-                  className="w-full px-4 py-2.5 text-left text-sm text-[#172B4D] hover:bg-[#F5F9FC] transition"
+                  // onClick={() => handleServiceClick(service.slug)}
+                  className="block w-full px-4 py-2.5 text-left text-sm text-[#172B4D] hover:bg-[#F5F9FC] transition"
                 >
                   {service.name}
-                </button>
+                </Link>
               ))
             )}
           </div>
