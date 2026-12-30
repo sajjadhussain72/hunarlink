@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Clock, CheckCircle2, AlertCircle, ArrowRight } from "lucide-react";
 
-export function ProfessionalPendingDashboard() {
+export function ProfessionalPendingDashboard({ userRole }: { userRole: "CUSTOMER" | "PROFESSIONAL" | "ADMIN" | "STAFF" | "SUPER_ADMIN" | null }) {
   return (
     <main className="min-h-screen bg-[#F5F9FC] px-5 py-10 text-[#172B4D] md:py-14">
       <div className="mx-auto max-w-6xl">

@@ -15,7 +15,7 @@ import {
 const jobRequestSchema = z.object({
   title: z.string().trim().min(3).max(120),
   description: z.string().trim().min(10).max(5000),
-  categoryId: z.string().uuid(),
+  categoryId: z.string().uuid().optional(),
   requiredSkills: z.string().trim().min(1).max(500),
   location: z.string().trim().min(5).max(300),
   districtId: z.string().uuid().optional(),
@@ -53,15 +53,17 @@ export async function createJobRequest(
     };
   }
 
-  // Verify category exists
-  const [category] = await db
-    .select({ id: serviceCategory.id, name: serviceCategory.name })
-    .from(serviceCategory)
-    .where(eq(serviceCategory.id, parsed.data.categoryId))
-    .limit(1);
+  // Verify category exists if categoryId is provided
+  if (parsed.data.categoryId) {
+    const [category] = await db
+      .select({ id: serviceCategory.id, name: serviceCategory.name })
+      .from(serviceCategory)
+      .where(eq(serviceCategory.id, parsed.data.categoryId))
+      .limit(1);
 
-  if (!category) {
-    return { ok: false, message: "Invalid service category." };
+    if (!category) {
+      return { ok: false, message: "Invalid service category." };
+    }
   }
 
   // Create job request
@@ -69,7 +71,7 @@ export async function createJobRequest(
     .insert(jobRequest)
     .values({
       customerId: session.user.id,
-      categoryId: parsed.data.categoryId,
+      categoryId: parsed.data.categoryId || null,
       title: parsed.data.title,
       description: parsed.data.description,
       location: parsed.data.location,

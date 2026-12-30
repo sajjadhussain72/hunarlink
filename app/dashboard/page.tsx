@@ -11,6 +11,8 @@ export default async function DashboardPage() {
   const session = await auth.api.getSession({ headers: await headers() })
   if (!session?.user) redirect('/sign-in?next=/dashboard')
 
+  const userRole = session.user.role as "CUSTOMER" | "PROFESSIONAL" | "ADMIN" | "STAFF" | "SUPER_ADMIN" | null
+
   // Check if user is a professional with pending approval
   if (session.user.role === 'PROFESSIONAL' || session.user.role === 'CUSTOMER') {
     const [profile] = await db
@@ -20,9 +22,9 @@ export default async function DashboardPage() {
       .limit(1)
 
     if (profile && profile.verificationStatus === 'PENDING') {
-      return <ProfessionalPendingDashboard />
+      return <ProfessionalPendingDashboard userRole={userRole} />
     }
   }
 
-  return <CustomerDashboard />
+  return <CustomerDashboard userRole={userRole} />
 }

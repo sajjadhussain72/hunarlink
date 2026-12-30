@@ -1,0 +1,1 @@
+ALTER TABLE "job_request" ALTER COLUMN "categoryId" DROP NOT NULL;

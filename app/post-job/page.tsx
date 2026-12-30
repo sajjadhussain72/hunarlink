@@ -188,7 +188,7 @@ export default function PostJobPage() {
                   className="w-full rounded-xl border border-[#DCE6EF] px-4 py-3 outline-none focus:border-[#55B7DC] resize-none"
                 />
               </div>
-              <div>
+              {/* <div>
                 <label className="mb-2 block text-sm font-semibold text-[#153443]">
                   Job Category *
                 </label>
@@ -206,7 +206,7 @@ export default function PostJobPage() {
                     </option>
                   ))}
                 </select>
-              </div>
+              </div> */}
               <div>
                 <label className="mb-2 block text-sm font-semibold text-[#153443]">
                   Required Skills *
@@ -398,7 +398,7 @@ export default function PostJobPage() {
                   />
                 </div>
               </div>
-              <div>
+              {/* <div>
                 <label className="mb-2 block text-sm font-semibold text-[#153443]">
                   Additional Instructions
                 </label>
@@ -410,7 +410,7 @@ export default function PostJobPage() {
                   placeholder="Any additional requirements or notes..."
                   className="w-full rounded-xl border border-[#DCE6EF] px-4 py-3 outline-none focus:border-[#55B7DC] resize-none"
                 />
-              </div>
+              </div> */}
             </div>
           </div>
 

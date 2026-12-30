@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   ArrowRight,
   CalendarDays,
@@ -21,32 +21,17 @@ import {
 } from "lucide-react";
 import { usePathname } from "next/navigation";
 import MobileBottomNav from "@/components/MobileBottomNav";
-import { authClient } from "@/lib/auth-client";
 
 const contactPhone = process.env.NEXT_PUBLIC_HUNARLINK_PHONE ?? "";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
+  userRole: "CUSTOMER" | "PROFESSIONAL" | "ADMIN" | "STAFF" | "SUPER_ADMIN" | null;
 }
 
-export function CustomerDashboardLayout({ children }: DashboardLayoutProps) {
+export function CustomerDashboardLayout({ children, userRole }: DashboardLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const pathname = usePathname();
-  const [userRole, setUserRole] = useState<"CUSTOMER" | "PROFESSIONAL" | "ADMIN" | "STAFF" | "SUPER_ADMIN" | null>(null);
-
-  useEffect(() => {
-    async function getUserRole() {
-      try {
-        const { data: session } = await authClient.getSession();
-        if (session?.user?.role) {
-          setUserRole(session.user.role as any);
-        }
-      } catch (error) {
-        console.error("Error fetching user role:", error);
-      }
-    }
-    getUserRole();
-  }, []);
 
   const navItems = [
     { href: "/dashboard", icon: Briefcase, label: "Overview" },
@@ -167,11 +152,11 @@ export function CustomerDashboardLayout({ children }: DashboardLayoutProps) {
   );
 }
 
-export function CustomerDashboard() {
+export function CustomerDashboard({ userRole }: { userRole: "CUSTOMER" | "PROFESSIONAL" | "ADMIN" | "STAFF" | "SUPER_ADMIN" | null }) {
   const [profileOpen, setProfileOpen] = useState(false);
 
   return (
-    <CustomerDashboardLayout>
+    <CustomerDashboardLayout userRole={userRole}>
       <div className="mx-auto max-w-6xl">
         <div className="mb-8">
           <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#55B7DC]">

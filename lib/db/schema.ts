@@ -128,21 +128,30 @@ export const notification = pgTable('notification', {
   createdAt: timestamp('createdAt').notNull().defaultNow() 
 })
 
-export const jobRequest = pgTable('job_request', { 
-  id: uuid('id').defaultRandom().primaryKey(), 
-  customerId: text('customerId').notNull(), 
-  categoryId: uuid('categoryId').notNull(), 
-  title: text('title').notNull(), 
-  description: text('description').notNull(), 
-  location: text('location').notNull(), 
-  areaId: uuid('areaId'), 
-  preferredDate: date('preferredDate'), 
-  preferredTime: text('preferredTime'), 
-  budgetMin: integer('budgetMin'), 
-  budgetMax: integer('budgetMax'), 
-  status: text('status').notNull().default('OPEN'), 
-  createdAt: timestamp('createdAt').notNull().defaultNow(), 
-  updatedAt: timestamp('updatedAt').notNull().defaultNow() 
+export const jobRequest = pgTable('job_request', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  customerId: text('customerId').notNull(),
+  categoryId: uuid('categoryId'),
+  title: text('title').notNull(),
+  description: text('description').notNull(),
+  requiredSkills: text('requiredSkills'),
+  location: text('location').notNull(),
+  districtId: uuid('districtId'),
+  cityTownId: uuid('cityTownId'),
+  areaId: uuid('areaId'),
+  budgetType: text('budgetType'),
+  budgetMin: integer('budgetMin'),
+  budgetMax: integer('budgetMax'),
+  pricingType: text('pricingType'),
+  professionalsRequired: integer('professionalsRequired').default(1),
+  experienceRequired: text('experienceRequired'),
+  preferredStartDate: date('preferredStartDate'),
+  expectedCompletionDate: date('expectedCompletionDate'),
+  additionalInstructions: text('additionalInstructions'),
+  images: text('images'),
+  status: text('status').notNull().default('OPEN'),
+  createdAt: timestamp('createdAt').notNull().defaultNow(),
+  updatedAt: timestamp('updatedAt').notNull().defaultNow()
 })
 
 export const quote = pgTable('quote', { 
